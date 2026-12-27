@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "netresilience"
+version = "0.1.0"
+description = "Linux TCP/IP Security, Resilience and Performance Research Platform"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+dependencies = [
+    "scapy>=2.6.1",
+    "rich>=13.9.0"
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3.0"]
+
+[tool.setuptools.packages.find]
+include = ["netresilience*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[project.scripts]
+netresilience-congestion = "netresilience.congestion:main"
+netresilience = "netresilience.cli:main"
+netresilience-resilience = "netresilience.resilience:main"
+netresilience-research = "netresilience.research_cli:main"

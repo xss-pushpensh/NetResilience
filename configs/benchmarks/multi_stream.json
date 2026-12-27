@@ -1,0 +1,17 @@
+{
+    "experiment_name": "TCP Multi Stream Performance",
+    "description": "Multi-stream TCP throughput experiment",
+    "protocol": "TCP",
+    "duration_seconds": 20,
+    "interval_seconds": 1,
+    "parallel_streams": 4,
+    "ping_count": 20,
+    "runs": 5,
+    "iperf3_port": 5201,
+    "metrics": [
+        "throughput",
+        "latency",
+        "packet_loss",
+        "mean_absolute_rtt_variation"
+    ]
+}

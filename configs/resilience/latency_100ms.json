@@ -1,0 +1,8 @@
+{
+  "experiment_name": "TCP 100ms Delay and 20ms Jitter",
+  "delay_ms": 100,
+  "jitter_ms": 20,
+  "loss_percent": 0,
+  "duration": 10,
+  "ping_count": 20
+}

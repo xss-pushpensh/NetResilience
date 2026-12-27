@@ -1,0 +1,17 @@
+{
+    "experiment_name": "TCP Baseline Performance",
+    "description": "Single-stream baseline TCP benchmark",
+    "protocol": "TCP",
+    "duration_seconds": 10,
+    "interval_seconds": 1,
+    "parallel_streams": 1,
+    "ping_count": 20,
+    "runs": 5,
+    "iperf3_port": 5201,
+    "metrics": [
+        "throughput",
+        "latency",
+        "packet_loss",
+        "mean_absolute_rtt_variation"
+    ]
+}

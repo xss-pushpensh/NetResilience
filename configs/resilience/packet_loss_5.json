@@ -1,0 +1,8 @@
+{
+  "experiment_name": "TCP 5 Percent Packet Loss",
+  "delay_ms": 0,
+  "jitter_ms": 0,
+  "loss_percent": 5,
+  "duration": 10,
+  "ping_count": 20
+}
