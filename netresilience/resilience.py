@@ -96,7 +96,7 @@ def _root_qdisc(interface):
     """Return the root qdisc line, or None when no root qdisc is reported."""
     output = _run_tc(["tc", "qdisc", "show", "dev", interface])
     for line in output.splitlines():
-        if re.search(r"\\broot\\b", line):
+        if "root" in line.split():
             return line.strip()
     return None
 
@@ -109,10 +109,11 @@ def apply_netem(interface, delay_ms=0, jitter_ms=0, loss_percent=0):
         loss_percent,
     )
     existing = _root_qdisc(interface)
-    # Replacing an existing root qdisc can silently destroy HTB, fq_codel,
-    # mq, or another administrator-managed configuration. Only the implicit
-    # noqueue root is accepted; callers must use a dedicated test interface.
-    if existing and not re.search(r"^qdisc\\s+noqueue\\s+\\S+\\s+root(?:\\s|$)", existing):
+    # Never replace an explicitly configured root qdisc. That could destroy
+    # administrator-managed shaping or scheduling. Use a dedicated interface.
+    if existing and not (
+        existing.startswith("qdisc noqueue ") and "root" in existing.split()
+    ):
         raise RuntimeError(
             f"Refusing to replace existing root qdisc on {interface}: {existing}"
         )
@@ -128,15 +129,14 @@ def apply_netem(interface, delay_ms=0, jitter_ms=0, loss_percent=0):
 def remove_netem(interface):
     validate_interface(interface)
     current = _root_qdisc(interface)
-    if current is None or not re.search(r"^qdisc\\s+netem\\s+\\S+\\s+root(?:\\s|$)", current):
-        raise RuntimeError(
-            f"Refusing to delete root qdisc on {interface}: NetEm is not the root qdisc."
-        )
-    # Deleting is safe here because apply_netem only permits the implicit
-    # noqueue root and refuses to replace any configured root qdisc.
+    # Cleanup only removes a root qdisc that is demonstrably NetEm.
+    # If apply failed before installing it, leave the interface untouched.
+    if current is None or not (
+        current.startswith("qdisc netem ") and "root" in current.split()
+    ):
+        return False
     _run_tc(["tc", "qdisc", "del", "dev", interface, "root"])
     return True
-
 
 def _metric(report, section, key):
     try:
