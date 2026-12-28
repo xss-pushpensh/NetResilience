@@ -478,3 +478,44 @@ def test_compare_reports_zero_baseline_packet_loss(tmp_path):
 
     assert result["changes"]["packet_loss_percentage"] is None
     assert result["changes"]["packet_loss_reduced"] is False
+
+
+def test_display_benchmark_handles_all_ping_samples_lost(capsys):
+    result = {
+        "host": "192.0.2.10",
+        "throughput": {
+            "sent_mbps": 1.0,
+            "received_mbps": 1.0,
+            "sent_bytes": 100,
+            "received_bytes": 100,
+            "sender_retransmissions": 0,
+        },
+        "latency": {
+            "min_ms": None,
+            "average_ms": None,
+            "max_ms": None,
+            "jitter_ms": None,
+            "successful_samples": 0,
+        },
+    }
+
+    benchmark.display_benchmark(result)
+    output = capsys.readouterr().out
+
+    assert output.count("N/A") == 4
+
+
+def test_load_benchmark_config_limits_ping_count_to_100(tmp_path):
+    config = {
+        "duration_seconds": 10,
+        "interval_seconds": 1,
+        "parallel_streams": 1,
+        "ping_count": 101,
+        "runs": 1,
+        "iperf3_port": 5201,
+    }
+    path = tmp_path / "benchmark.json"
+    path.write_text(json.dumps(config))
+
+    with pytest.raises(ValueError, match="ping_count must be between 1 and 100"):
+        benchmark.load_benchmark_config(path)
