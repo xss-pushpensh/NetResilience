@@ -124,41 +124,45 @@ def main():
     args = parser.parse_args()
 
     if args.command == "benchmark-repeat":
-        if args.config:
-            from netresilience.benchmark import load_benchmark_config
+        try:
+            if args.config:
+                from netresilience.benchmark import load_benchmark_config
 
-            config = load_benchmark_config(args.config)
-            args.port = config["iperf3_port"]
-            args.duration = config["duration_seconds"]
-            args.interval = config["interval_seconds"]
-            args.parallel = config["parallel_streams"]
-            args.ping_count = config["ping_count"]
-            args.runs = config["runs"]
+                config = load_benchmark_config(args.config)
+                args.port = config["iperf3_port"]
+                args.duration = config["duration_seconds"]
+                args.interval = config["interval_seconds"]
+                args.parallel = config["parallel_streams"]
+                args.ping_count = config["ping_count"]
+                args.runs = config["runs"]
 
-        experiment = run_repeated_benchmark(
-            host=args.host,
-            runs=args.runs,
-            port=args.port,
-            duration=args.duration,
-            interval=args.interval,
-            parallel=args.parallel,
-            ping_count=args.ping_count
-        )
+            experiment = run_repeated_benchmark(
+                host=args.host,
+                runs=args.runs,
+                port=args.port,
+                duration=args.duration,
+                interval=args.interval,
+                parallel=args.parallel,
+                ping_count=args.ping_count
+            )
 
-        summary = summarize_repeated_benchmark(experiment)
+            summary = summarize_repeated_benchmark(experiment)
 
-        print("\n========== REPEATED EXPERIMENT SUMMARY ==========")
-        import json
-        print(json.dumps(summary, indent=4))
+            print("\n========== REPEATED EXPERIMENT SUMMARY ==========")
+            import json
+            print(json.dumps(summary, indent=4))
 
-        json_path, csv_path = save_repeated_benchmark_report(
-            experiment,
-            args.output_dir
-        )
+            json_path, csv_path = save_repeated_benchmark_report(
+                experiment,
+                args.output_dir
+            )
 
-        print(f"\nJSON report: {json_path}")
-        print(f"CSV report : {csv_path}")
-        return
+            print(f"\nJSON report: {json_path}")
+            print(f"CSV report : {csv_path}")
+            return
+
+        except (FileNotFoundError, OSError, RuntimeError, ValueError) as exc:
+            parser.error(str(exc))
 
     if args.command == "benchmark-compare":
         comparison = compare_benchmark_reports(
