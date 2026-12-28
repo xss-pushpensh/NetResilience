@@ -92,6 +92,15 @@ def _run_tc(command):
     return result.stdout.strip()
 
 
+def _root_qdisc(interface):
+    """Return the root qdisc line, or None when no root qdisc is reported."""
+    output = _run_tc(["tc", "qdisc", "show", "dev", interface])
+    for line in output.splitlines():
+        if re.search(r"\\broot\\b", line):
+            return line.strip()
+    return None
+
+
 def apply_netem(interface, delay_ms=0, jitter_ms=0, loss_percent=0):
     command = build_netem_command(
         interface,
@@ -99,12 +108,32 @@ def apply_netem(interface, delay_ms=0, jitter_ms=0, loss_percent=0):
         jitter_ms,
         loss_percent,
     )
+    existing = _root_qdisc(interface)
+    # Replacing an existing root qdisc can silently destroy HTB, fq_codel,
+    # mq, or another administrator-managed configuration. Only the implicit
+    # noqueue root is accepted; callers must use a dedicated test interface.
+    if existing and not re.search(r"^qdisc\\s+noqueue\\s+\\S+\\s+root(?:\\s|$)", existing):
+        raise RuntimeError(
+            f"Refusing to replace existing root qdisc on {interface}: {existing}"
+        )
     _run_tc(command)
-    return {"interface": interface, "command": command, "applied": True}
+    return {
+        "interface": interface,
+        "command": command,
+        "applied": True,
+        "previous_root_qdisc": existing,
+    }
 
 
 def remove_netem(interface):
     validate_interface(interface)
+    current = _root_qdisc(interface)
+    if current is None or not re.search(r"^qdisc\\s+netem\\s+\\S+\\s+root(?:\\s|$)", current):
+        raise RuntimeError(
+            f"Refusing to delete root qdisc on {interface}: NetEm is not the root qdisc."
+        )
+    # Deleting is safe here because apply_netem only permits the implicit
+    # noqueue root and refuses to replace any configured root qdisc.
     _run_tc(["tc", "qdisc", "del", "dev", interface, "root"])
     return True
 
@@ -234,13 +263,15 @@ def run_resilience_experiment(
     cleanup_error = None
 
     try:
+        # Set before apply: if tc partially changes state and then errors,
+        # finally still checks whether NetEm became the root qdisc.
+        applied = True
         apply_netem(
             interface,
             delay_ms=delay_ms,
             jitter_ms=jitter_ms,
             loss_percent=loss_percent,
         )
-        applied = True
 
         impaired = run_benchmark(
             host=host,
