@@ -106,14 +106,34 @@ def summarize_values(values):
 
 
 def _summarize_report(content):
-    collected = {name: [] for name in METRIC_UNITS}
-    for metric, value in _walk_metrics(content):
-        collected[metric].append(value)
-    return {
-        name: {**summarize_values(values), "unit": METRIC_UNITS[name]}
-        for name, values in collected.items()
-        if values
-    }
+    """Return independent groups for each algorithm/result in a report."""
+    result_items = content.get("results") if isinstance(content, dict) else None
+    if isinstance(result_items, list) and result_items:
+        candidates = result_items
+    else:
+        candidates = [content]
+
+    groups = []
+    for candidate in candidates:
+        collected = {name: [] for name in METRIC_UNITS}
+        for metric, value in _walk_metrics(candidate):
+            collected[metric].append(value)
+        metrics = {
+            name: {**summarize_values(values), "unit": METRIC_UNITS[name]}
+            for name, values in collected.items()
+            if values
+        }
+        context = {}
+        if isinstance(candidate, dict):
+            for field in ("algorithm", "congestion_control", "host", "interface"):
+                if candidate.get(field) is not None:
+                    context[field] = str(candidate[field])
+            if isinstance(candidate.get("configuration"), dict):
+                context["configuration"] = json.dumps(
+                    candidate["configuration"], sort_keys=True, separators=(",", ":")
+                )
+        groups.append({"context": context, "metrics": metrics})
+    return groups
 
 
 def analyze_reports(reports):
