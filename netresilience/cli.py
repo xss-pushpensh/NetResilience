@@ -147,7 +147,7 @@ def main():
 
         summary = summarize_repeated_benchmark(experiment)
 
-        print("\\n========== REPEATED EXPERIMENT SUMMARY ==========")
+        print("\n========== REPEATED EXPERIMENT SUMMARY ==========")
         import json
         print(json.dumps(summary, indent=4))
 
@@ -156,7 +156,7 @@ def main():
             args.output_dir
         )
 
-        print(f"\\nJSON report: {json_path}")
+        print(f"\nJSON report: {json_path}")
         print(f"CSV report : {csv_path}")
         return
 
@@ -173,39 +173,41 @@ def main():
             args.output_dir
         )
 
-        print(f"\\nJSON report: {json_path}")
+        print(f"\nJSON report: {json_path}")
         print(f"CSV report : {csv_path}")
         return
 
 
     if args.command == "benchmark":
-        if args.config:
-            from netresilience.benchmark import load_benchmark_config
+        try:
+            if args.config:
+                from netresilience.benchmark import load_benchmark_config
 
-            config = load_benchmark_config(args.config)
-            args.port = config["iperf3_port"]
-            args.duration = config["duration_seconds"]
-            args.interval = config["interval_seconds"]
-            args.parallel = config["parallel_streams"]
-            args.ping_count = config["ping_count"]
+                config = load_benchmark_config(args.config)
+                args.port = config["iperf3_port"]
+                args.duration = config["duration_seconds"]
+                args.interval = config["interval_seconds"]
+                args.parallel = config["parallel_streams"]
+                args.ping_count = config["ping_count"]
 
-        result = run_benchmark(
-            host=args.host,
-            port=args.port,
-            duration=args.duration,
-            interval=args.interval,
-            parallel=args.parallel,
-            ping_count=args.ping_count
-        )
-        display_benchmark(result)
-        json_path, csv_path = save_benchmark_report(
-            result,
-            args.output_dir
-        )
-        print(f"\nJSON report saved: {json_path}")
-        print(f"CSV report saved : {csv_path}")
+            result = run_benchmark(
+                host=args.host,
+                port=args.port,
+                duration=args.duration,
+                interval=args.interval,
+                parallel=args.parallel,
+                ping_count=args.ping_count
+            )
+            display_benchmark(result)
+            json_path, csv_path = save_benchmark_report(
+                result,
+                args.output_dir
+            )
+            print(f"\nJSON report saved: {json_path}")
+            print(f"CSV report saved : {csv_path}")
+        except (FileNotFoundError, OSError, RuntimeError, ValueError) as exc:
+            parser.error(str(exc))
         return
-
 
     if args.command == "audit":
         display_audit()
@@ -234,7 +236,7 @@ def main():
 
             if args.json:
                 report_path = save_pcap_report(result, args.json)
-                print(f"\\nJSON report saved: {report_path}")
+                print(f"\nJSON report saved: {report_path}")
         except (FileNotFoundError, OSError, ValueError) as exc:
             parser.error(str(exc))
 
