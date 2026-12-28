@@ -31,11 +31,15 @@ def main():
         print("\nNETRESILIENCE RESEARCH ANALYSIS")
         print("--------------------------------")
 
-        for metric, values in analysis["metrics"].items():
-            print(
-                f"{metric}: mean={values['mean']:.3f} "
-                f"{values['unit']}, samples={values['count']}"
-            )
+        for group in analysis.get("groups", []):
+            context = group.get("context", {})
+            label = ", ".join(f"{key}={value}" for key, value in context.items())
+            print(f"\\nSource: {group['source']} ({label or 'default context'})")
+            for metric, values in group.get("metrics", {}).items():
+                print(
+                    f"  {metric}: mean={values['mean']:.3f} "
+                    f"{values['unit']}, samples={values['count']}"
+                )
 
         print("\nObservations:")
         for observation in analysis["observations"]:
