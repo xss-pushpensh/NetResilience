@@ -140,11 +140,8 @@ def analyze_reports(reports):
     """Summarize each source independently; never pool across report files."""
     groups = []
     for report in reports:
-        metrics = _summarize_report(report["content"])
-        groups.append({
-            "source": report["file"],
-            "metrics": metrics,
-        })
+        for group in _summarize_report(report["content"]):
+            groups.append({"source": report["file"], **group})
 
     # Backward-compatible top-level metrics are provided only for a single
     # source. Multi-source analyses must consume groups to avoid false pooling.
