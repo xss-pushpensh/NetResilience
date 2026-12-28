@@ -99,3 +99,20 @@ def test_no_recognized_metrics():
 def test_non_finite_values_are_ignored():
     result = analyze_reports([{"file": "bad.json", "content": {"throughput_mbps": float("inf")}}])
     assert result["metrics"] == {}
+
+
+def test_algorithms_in_same_report_are_not_pooled():
+    result = analyze_reports([{
+        "file": "comparison.json",
+        "content": {
+            "results": [
+                {"algorithm": "reno", "runs": [{"throughput_mbps": 40}, {"throughput_mbps": 60}]},
+                {"algorithm": "cubic", "runs": [{"throughput_mbps": 140}, {"throughput_mbps": 160}]},
+            ]
+        },
+    }])
+    assert len(result["groups"]) == 2
+    assert result["groups"][0]["context"]["algorithm"] == "reno"
+    assert result["groups"][0]["metrics"]["throughput_mbps"]["mean"] == 50
+    assert result["groups"][1]["context"]["algorithm"] == "cubic"
+    assert result["groups"][1]["metrics"]["throughput_mbps"]["mean"] == 150
