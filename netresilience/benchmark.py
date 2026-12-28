@@ -297,9 +297,12 @@ def display_benchmark(result):
     print(f"  Sender retransmissions : {throughput['sender_retransmissions']}")
 
     print("\nLatency:")
-    print(f"  Minimum                : {latency['min_ms']:.2f} ms")
-    print(f"  Average                : {latency['average_ms']:.2f} ms")
-    print(f"  Maximum                : {latency['max_ms']:.2f} ms")
+    def latency_value(value):
+        return "N/A" if value is None else f"{value:.2f} ms"
+
+    print(f"  Minimum                : {latency_value(latency.get('min_ms'))}")
+    print(f"  Average                : {latency_value(latency.get('average_ms', latency.get('avg_ms')))}")
+    print(f"  Maximum                : {latency_value(latency.get('max_ms'))}")
     print(f"  Mean absolute variation: {latency['jitter_ms']:.2f} ms")
     print(f"  Successful samples     : {latency['successful_samples']}")
     print("==================================================")
@@ -680,6 +683,7 @@ def compare_benchmark_reports(first_file, second_file):
             ),
             "duration": (
                 throughput.get("duration")
+                or throughput.get("duration_seconds")
                 or configuration.get("duration")
                 or configuration.get("duration_seconds")
             ),
@@ -891,29 +895,29 @@ def display_comparison(comparison):
             return "N/A"
         return f"{value:.2f}{suffix}"
 
-    print("\\n========== TCP BENCHMARK COMPARISON ==========")
+    print("\n========== TCP BENCHMARK COMPARISON ==========")
 
-    print("\\nThroughput:")
+    print("\nThroughput:")
     print(f"  Baseline     : {display_value(baseline.get('throughput_mbps'), ' Mbps')}")
     print(f"  Comparison   : {display_value(current.get('throughput_mbps'), ' Mbps')}")
     print(f"  Change       : {display_value(changes.get('throughput_percentage'), ' %')}")
 
-    print("\\nLatency:")
+    print("\nLatency:")
     print(f"  Baseline     : {display_value(baseline.get('latency_ms'), ' ms')}")
     print(f"  Comparison   : {display_value(current.get('latency_ms'), ' ms')}")
     print(f"  Change       : {display_value(changes.get('latency_percentage'), ' %')}")
 
-    print("\\nPacket Loss:")
+    print("\nPacket Loss:")
     print(f"  Baseline     : {display_value(baseline.get('packet_loss_percent'), ' %')}")
     print(f"  Comparison   : {display_value(current.get('packet_loss_percent'), ' %')}")
     print(f"  Change       : {display_value(changes.get('packet_loss_percentage'), ' %')}")
 
-    print("\\nInterpretation:")
+    print("\nInterpretation:")
     print(f"  Throughput improved : {changes.get('throughput_improved', 'N/A')}")
     print(f"  Latency improved    : {changes.get('latency_improved', 'N/A')}")
     print(f"  Packet loss reduced : {changes.get('packet_loss_reduced', 'N/A')}")
 
-    print("\\nExperiment Compatibility:")
+    print("\nExperiment Compatibility:")
     print(f"  Status: {compatibility.get('status', 'N/A')}")
 
     warnings = compatibility.get("warnings", [])
@@ -924,7 +928,7 @@ def display_comparison(comparison):
     else:
         print("  No differences detected in checked configuration fields.")
 
-    print("\\nNote:")
+    print("\nNote:")
     print("  Matching configuration fields do not guarantee identical")
     print("  hardware, CPU load, kernel state, or network conditions.")
 
@@ -982,8 +986,8 @@ def load_benchmark_config(config_file):
     if not isinstance(parallel, int) or not 1 <= parallel <= 16:
         raise ValueError("parallel_streams must be between 1 and 16")
 
-    if not isinstance(ping_count, int) or not 1 <= ping_count <= 1000:
-        raise ValueError("ping_count must be between 1 and 1000")
+    if not isinstance(ping_count, int) or not 1 <= ping_count <= 100:
+        raise ValueError("ping_count must be between 1 and 100")
 
     if not isinstance(runs, int) or not 1 <= runs <= 20:
         raise ValueError("runs must be between 1 and 20")
