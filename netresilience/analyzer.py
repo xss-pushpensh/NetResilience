@@ -16,6 +16,8 @@ METRIC_ALIASES = {
     "average_ms": "average_latency_ms",
     "avg_ms": "average_latency_ms",
     "latency_avg_ms": "average_latency_ms",
+    "min_ms": "minimum_latency_ms",
+    "max_ms": "maximum_latency_ms",
     "latency_min_ms": "minimum_latency_ms",
     "latency_max_ms": "maximum_latency_ms",
     "latency_baseline_ms": "baseline_latency_ms",
