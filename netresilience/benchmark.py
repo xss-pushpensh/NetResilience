@@ -303,7 +303,7 @@ def display_benchmark(result):
     print(f"  Minimum                : {latency_value(latency.get('min_ms'))}")
     print(f"  Average                : {latency_value(latency.get('average_ms', latency.get('avg_ms')))}")
     print(f"  Maximum                : {latency_value(latency.get('max_ms'))}")
-    print(f"  Mean absolute variation: {latency['jitter_ms']:.2f} ms")
+    print(f"  Mean absolute variation: {latency_value(latency.get('jitter_ms'))}")
     print(f"  Successful samples     : {latency['successful_samples']}")
     print("==================================================")
 
