@@ -13,7 +13,17 @@ def _group_entries(analysis):
         "metrics": analysis.get("metrics", {}),
     }]
     return [
-        (group.get("source", "unknown"), name, values)
+        (
+            group.get("source", "unknown")
+            + (
+                " [" + ", ".join(
+                    f"{key}={value}" for key, value in group.get("context", {}).items()
+                ) + "]"
+                if group.get("context") else ""
+            ),
+            name,
+            values,
+        )
         for group in groups
         for name, values in group.get("metrics", {}).items()
     ]
