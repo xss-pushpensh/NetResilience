@@ -85,3 +85,40 @@ def test_netem_command_contains_delay_and_jitter():
 
     assert "100ms" in command
     assert "20ms" in command
+
+
+def test_apply_refuses_to_replace_existing_root_qdisc(monkeypatch):
+    from netresilience import resilience
+
+    monkeypatch.setattr(resilience, "validate_interface", lambda interface: interface)
+    monkeypatch.setattr(resilience, "_root_qdisc", lambda interface: "qdisc fq_codel 0: root")
+    calls = []
+    monkeypatch.setattr(resilience, "_run_tc", lambda command: calls.append(command))
+
+    with pytest.raises(RuntimeError, match="Refusing to replace"):
+        resilience.apply_netem("eth0", loss_percent=5)
+    assert calls == []
+
+
+def test_remove_netem_does_not_delete_non_netem_root(monkeypatch):
+    from netresilience import resilience
+
+    monkeypatch.setattr(resilience, "validate_interface", lambda interface: interface)
+    monkeypatch.setattr(resilience, "_root_qdisc", lambda interface: "qdisc fq_codel 0: root")
+    calls = []
+    monkeypatch.setattr(resilience, "_run_tc", lambda command: calls.append(command))
+
+    assert resilience.remove_netem("eth0") is False
+    assert calls == []
+
+
+def test_remove_netem_deletes_only_when_netem_is_root(monkeypatch):
+    from netresilience import resilience
+
+    monkeypatch.setattr(resilience, "validate_interface", lambda interface: interface)
+    monkeypatch.setattr(resilience, "_root_qdisc", lambda interface: "qdisc netem 8001: root")
+    calls = []
+    monkeypatch.setattr(resilience, "_run_tc", lambda command: calls.append(command))
+
+    assert resilience.remove_netem("eth0") is True
+    assert calls == [["tc", "qdisc", "del", "dev", "eth0", "root"]]
